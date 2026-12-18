@@ -1,0 +1,147 @@
+/* Riven "The Assembly" scroll sequence.
+   Finds [data-riven-flow], pins its .assembly-stage and scrubs a pre-rendered frame sequence as the
+   visitor scrolls. Callouts are ordinary elements in the page ([data-from] / [data-to], 0-1 of the
+   scroll); this script only switches them on and off. Frames load from the folder this file sits in
+   (d/ for desktop, m/ for phones) unless data-base says otherwise. */
+(function () {
+  "use strict";
+  var me = document.currentScript && document.currentScript.src || "";
+  var HERE = me ? me.replace(/[^\/]*$/, "") : "";
+  var SETS = {
+    d: { dir: "d/", w: 1600, h: 1164, attr: "data-frames", def: 307 },
+    m: { dir: "m/", w: 720, h: 900, attr: "data-frames-mobile", def: 154 }
+  };
+  /* Where the visible band sits in the tall desktop frame (0 = top, 1 = bottom), by frame number,
+     so the valve keeps its base and the sensor keeps its head on short, wide screens. */
+  var ANCHOR = [[0, 0.55], [117, 0.55], [150, 0.52], [166, 0.52], [182, 0.7], [229, 0.7], [247, 0.475], [306, 0.475]];
+  var MIN_VISIBLE = 0.72;   // never show less than this share of the frame's height
+
+  function lerpKeys(keys, x) {
+    if (x <= keys[0][0]) return keys[0][1];
+    for (var i = 1; i < keys.length; i++) {
+      if (x <= keys[i][0]) {
+        var a = keys[i - 1], b = keys[i], t = (x - a[0]) / (b[0] - a[0] || 1);
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+  function pad3(n) { return (n < 10 ? "00" : n < 100 ? "0" : "") + n; }
+
+  function init(root) {
+    if (root.__rivenFlow) return;
+    root.__rivenFlow = true;
+    var stage = root.querySelector(".assembly-stage") || root;
+    var inBuilder = /[?&]bricks=run\b/.test(location.search) || document.documentElement.classList.contains("bricks-is-builder");
+    var mobile = window.matchMedia("(max-width: 767px)").matches;
+    var set = mobile ? SETS.m : SETS.d;
+    var count = parseInt(root.getAttribute(set.attr), 10) || set.def;
+    var base = (root.getAttribute("data-base") || HERE) + set.dir;
+    var holder = root.querySelector(".assembly-frame") || stage;
+    var canvas = document.createElement("canvas");
+    canvas.className = "assembly-canvas"; canvas.setAttribute("aria-hidden", "true");
+    holder.insertBefore(canvas, holder.firstChild);
+    var ctx = canvas.getContext("2d", { alpha: false });
+    var callouts = [].slice.call(root.querySelectorAll("[data-from]")).map(function (el) {
+      return { el: el, from: parseFloat(el.getAttribute("data-from")), to: parseFloat(el.getAttribute("data-to")) };
+    });
+    var imgs = new Array(count), state = new Array(count), loaded = 0, started = false;
+    var want = 0, shown = -1, cw = 0, ch = 0, dirty = true, raf = 0;
+
+    function url(i) { return base + "f_" + pad3(i) + ".webp"; }
+    function fetchFrame(i, done) {
+      if (state[i]) { if (done) done(); return; }
+      state[i] = 1;
+      var im = new Image(); im.decoding = "async";
+      im.onload = function () { state[i] = 2; imgs[i] = im; loaded++; if (shown !== want) { dirty = true; tick(); } if (done) done(); };
+      im.onerror = function () { state[i] = 3; if (done) done(); };
+      im.src = url(i);
+    }
+    function loadAll() {
+      if (started) return; started = true;
+      // every 8th frame first so scrubbing has something close by, then fill in around where the visitor is
+      var order = [], i;
+      for (i = 0; i < count; i += 8) order.push(i);
+      for (var step = 4; step >= 1; step = step >> 1) for (i = step; i < count; i += step * 2) order.push(i);
+      var next = 0, live = 0, MAX = 6;
+      function pump() {
+        while (live < MAX && next < order.length) {
+          var k = order[next++];
+          if (state[k]) continue;
+          live++; fetchFrame(k, function () { live--; pump(); });
+        }
+      }
+      pump();
+    }
+    function nearest(i) {
+      if (state[i] === 2) return i;
+      for (var d = 1; d < count; d++) {
+        if (i - d >= 0 && state[i - d] === 2) return i - d;
+        if (i + d < count && state[i + d] === 2) return i + d;
+      }
+      return -1;
+    }
+    function resize() {
+      var r = holder.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+      if (w !== cw || h !== ch) { cw = canvas.width = w; ch = canvas.height = h; dirty = true; }
+    }
+    function draw(i) {
+      var im = imgs[i]; if (!im) return;
+      var fw = set.w, fh = set.h, scale = cw / fw, dh = fh * scale, dw = cw, x = 0, y;
+      var inset = false;
+      if (dh <= ch) { y = (ch - dh) / 2; }
+      else {
+        var vis = ch / dh;
+        if (vis < MIN_VISIBLE) { scale = ch / (MIN_VISIBLE * fh); dh = fh * scale; dw = fw * scale; x = (cw - dw) / 2; vis = MIN_VISIBLE; inset = true; }
+        var a = mobile ? 0.5 : lerpKeys(ANCHOR, i * (SETS.d.def - 1) / (count - 1));
+        var top = Math.min(Math.max(a - vis / 2, 0), 1 - vis);
+        y = -top * dh;
+      }
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(im, x, y, dw, dh);
+      if (inset) {   // the frame is narrower than the stage here: fade its side edges into the black
+        var f = dw * 0.12, g = ctx.createLinearGradient(x, 0, x + f, 0);
+        g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - 1, 0, f + 1, ch);
+        g = ctx.createLinearGradient(x + dw - f, 0, x + dw, 0);
+        g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000");
+        ctx.fillStyle = g; ctx.fillRect(x + dw - f, 0, f + 1, ch);
+      }
+    }
+    function progress() {
+      var r = root.getBoundingClientRect(), vh = window.innerHeight || 1, span = r.height - vh;
+      if (span <= 0) return 0;
+      return Math.min(Math.max(-r.top / span, 0), 1);
+    }
+    function frame() {
+      raf = 0;
+      var p = inBuilder ? 0 : progress();
+      want = Math.round(p * (count - 1));
+      var i = nearest(want);
+      if (i >= 0 && (i !== shown || dirty)) { draw(i); shown = i; dirty = false; }
+      for (var c = 0; c < callouts.length; c++) {
+        var on = p >= callouts[c].from && p <= callouts[c].to;
+        if (on !== callouts[c].on) { callouts[c].on = on; callouts[c].el.classList.toggle("is-active", on); }
+      }
+      root.style.setProperty("--flow-p", p.toFixed(4));
+    }
+    function tick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+    root.classList.add("is-ready");
+    resize();
+    fetchFrame(0, function () { dirty = true; tick(); });
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { loadAll(); io.disconnect(); } }, { rootMargin: "150% 0px" });
+      io.observe(root);
+    } else loadAll();
+    window.addEventListener("scroll", tick, { passive: true });
+    window.addEventListener("resize", function () { resize(); tick(); });
+    if ("ResizeObserver" in window) new ResizeObserver(function () { resize(); tick(); }).observe(holder);
+    tick();
+    root.rivenFlow = { loaded: function () { return loaded; }, count: count, set: mobile ? "m" : "d" };
+  }
+
+  function boot() { [].forEach.call(document.querySelectorAll("[data-riven-flow]"), init); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
