@@ -85,6 +85,8 @@
     // Desktop: the frame is drawn at this share of the stage width (data-scale on the container overrides it),
     // kept clear of the fixed site header (--header-height), with its edges faded into the black.
     var SHRINK = Math.min(Math.max(parseFloat(root.getAttribute("data-scale")) || 0.76, 0.3), 1);
+    // ...and the picture is enlarged inside that window by this much (data-punch), cropping the frame's outer edges
+    var PUNCH = Math.min(Math.max(parseFloat(root.getAttribute("data-punch")) || 1.15, 1), 1.6);
     var probe = document.createElement("div");
     probe.setAttribute("aria-hidden", "true");
     probe.style.cssText = "position:absolute;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:var(--header-height,0px)";
@@ -115,11 +117,16 @@
       }
       x = (cw - dw) / 2;
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
-      ctx.drawImage(im, x, y, dw, dh);
+      if (mobile || PUNCH === 1) { ctx.drawImage(im, x, y, dw, dh); }
+      else {
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, dw, dh); ctx.clip();
+        ctx.drawImage(im, x - dw * (PUNCH - 1) / 2, y - dh * (PUNCH - 1) / 2, dw * PUNCH, dh * PUNCH);
+        ctx.restore();
+      }
       var y0 = Math.max(y, top), y1 = Math.min(y + dh, ch);
       if (y0 > 0) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, y0); }   // nothing under the header
       if (x > 0.5) {
-        var fs = dw * 0.1;
+        var fs = dw * 0.13;
         edge(x, 0, x + fs, 0, x - 1, 0, fs + 1, ch);
         edge(x + dw, 0, x + dw - fs, 0, x + dw - fs, 0, fs + 1, ch);
       }
