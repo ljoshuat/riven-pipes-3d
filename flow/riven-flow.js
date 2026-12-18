@@ -40,6 +40,7 @@
     var holder = root.querySelector(".assembly-frame") || stage;
     var canvas = document.createElement("canvas");
     canvas.className = "assembly-canvas"; canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText = "display:block;width:100%;height:100%";
     holder.insertBefore(canvas, holder.firstChild);
     var ctx = canvas.getContext("2d", { alpha: false });
     var callouts = [].slice.call(root.querySelectorAll("[data-from]")).map(function (el) {
