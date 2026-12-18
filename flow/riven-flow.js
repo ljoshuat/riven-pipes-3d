@@ -82,32 +82,51 @@
       }
       return -1;
     }
+    // Desktop: the frame is drawn at this share of the stage width (data-scale on the container overrides it),
+    // kept clear of the fixed site header (--header-height), with its edges faded into the black.
+    var SHRINK = Math.min(Math.max(parseFloat(root.getAttribute("data-scale")) || 0.76, 0.3), 1);
+    var probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:absolute;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:var(--header-height,0px)";
+    holder.appendChild(probe);
+    var topPx = 0;
     function resize() {
       var r = holder.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
       var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
-      if (w !== cw || h !== ch) { cw = canvas.width = w; ch = canvas.height = h; dirty = true; }
+      var t = mobile ? 0 : Math.round(probe.offsetHeight * dpr);
+      if (w !== cw || h !== ch || t !== topPx) { cw = canvas.width = w; ch = canvas.height = h; topPx = t; dirty = true; }
+    }
+    function edge(x0, y0, x1, y1, rx, ry, rw, rh) {   // black at (x0, y0) fading to clear at (x1, y1)
+      var g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(rx, ry, rw, rh);
     }
     function draw(i) {
       var im = imgs[i]; if (!im) return;
-      var fw = set.w, fh = set.h, scale = cw / fw, dh = fh * scale, dw = cw, x = 0, y;
-      var inset = false;
-      if (dh <= ch) { y = (ch - dh) / 2; }
-      else {
-        var vis = ch / dh;
-        if (vis < MIN_VISIBLE) { scale = ch / (MIN_VISIBLE * fh); dh = fh * scale; dw = fw * scale; x = (cw - dw) / 2; vis = MIN_VISIBLE; inset = true; }
+      var fw = set.w, fh = set.h, top = Math.min(topPx, ch * 0.2), avail = ch - top;
+      var scale = cw / fw * (mobile ? 1 : SHRINK), dw = fw * scale, dh = fh * scale, x, y;
+      if (dh > avail) {   // taller than the room: crop top and bottom around the part of the frame that matters
+        var vis = avail / dh;
+        if (vis < MIN_VISIBLE) { scale = avail / (MIN_VISIBLE * fh); dw = fw * scale; dh = fh * scale; vis = MIN_VISIBLE; }
         var a = mobile ? 0.5 : lerpKeys(ANCHOR, i * (SETS.d.def - 1) / (count - 1));
-        var top = Math.min(Math.max(a - vis / 2, 0), 1 - vis);
-        y = -top * dh;
+        y = top - Math.min(Math.max(a - vis / 2, 0), 1 - vis) * dh;
+      } else {
+        y = top + (avail - dh) / 2;
       }
+      x = (cw - dw) / 2;
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(im, x, y, dw, dh);
-      if (inset) {   // the frame is narrower than the stage here: fade its side edges into the black
-        var f = dw * 0.12, g = ctx.createLinearGradient(x, 0, x + f, 0);
-        g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g; ctx.fillRect(x - 1, 0, f + 1, ch);
-        g = ctx.createLinearGradient(x + dw - f, 0, x + dw, 0);
-        g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000");
-        ctx.fillStyle = g; ctx.fillRect(x + dw - f, 0, f + 1, ch);
+      var y0 = Math.max(y, top), y1 = Math.min(y + dh, ch);
+      if (y0 > 0) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, y0); }   // nothing under the header
+      if (x > 0.5) {
+        var fs = dw * 0.1;
+        edge(x, 0, x + fs, 0, x - 1, 0, fs + 1, ch);
+        edge(x + dw, 0, x + dw - fs, 0, x + dw - fs, 0, fs + 1, ch);
+      }
+      if (!mobile) {
+        var fv = Math.min(dh * 0.07, (y1 - y0) * 0.2);
+        edge(0, y0, 0, y0 + fv, 0, y0 - 1, cw, fv + 1);
+        edge(0, y1, 0, y1 - fv, 0, y1 - fv, cw, fv + 1);
       }
     }
     function progress() {
