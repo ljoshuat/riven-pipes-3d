@@ -51,7 +51,7 @@
     // it the callouts keep their CSS layout and no pointers are drawn. data-pointer picks "line", "dot" or "line dot".
     var POINTER = (root.getAttribute("data-pointer") || "line dot").split(" ");
     var useLine = POINTER.indexOf("line") > -1, useDot = POINTER.indexOf("dot") > -1;
-    var anchors = null, D = null, hx = 0, hy = 0, sc = 1, NS = "http://www.w3.org/2000/svg";
+    var anchors = null, mcrop = null, D = null, hx = 0, hy = 0, sc = 1, NS = "http://www.w3.org/2000/svg";
     var MCROP = [401 / 1920, 1117 / 1920];   // the phone frames are this horizontal slice of the full frame
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("class", "assembly-pointers"); svg.setAttribute("aria-hidden", "true");
@@ -73,7 +73,7 @@
     var aurl = root.getAttribute("data-anchors");
     if (aurl && window.fetch) {
       fetch(aurl).then(function (r) { return r.json(); }).then(function (j) {
-        anchors = j.callouts || null; callouts.forEach(function (c) { c.placed = false; }); dirty = true; tick();
+        anchors = j.callouts || null; mcrop = j.mcrop || null; callouts.forEach(function (c) { c.placed = false; }); dirty = true; tick();
       }).catch(function () {});
     }
     var imgs = new Array(count), state = new Array(count), loaded = 0, started = false;
@@ -191,8 +191,9 @@
       }
       return null;
     }
-    function toStage(u) {   // share of the rendered frame -> CSS pixels in the stage
-      var ux = mobile ? (u[0] - MCROP[0]) / MCROP[1] : u[0];
+    function toStage(u, i) {   // share of the rendered frame -> CSS pixels in the stage
+      var m0 = mcrop && i != null && i < mcrop.length ? mcrop[i] : MCROP[0];   // the phone slice sits further left through the opening
+      var ux = mobile ? (u[0] - m0) / MCROP[1] : u[0];
       return [hx + (D.ix + ux * D.iw) * sc, hy + (D.iy + u[1] * D.ih) * sc];
     }
     function place(c, a) {   // fix the text near its part (from the callout key frame); only the pointer follows the part
@@ -216,7 +217,7 @@
           if (!mobile && !c.placed) place(c, a);
           var q = partAt(c, i);
           if (q) {
-            var P = toStage(q), g = 8;
+            var P = toStage(q, i), g = 8;
             show = P[0] >= hx + D.x0 * sc + g && P[0] <= hx + D.x1 * sc - g && P[1] >= hy + D.y0 * sc + g && P[1] <= hy + D.y1 * sc - g;
             c.ring.setAttribute("cx", P[0]); c.ring.setAttribute("cy", P[1]); c.dot.setAttribute("cx", P[0]); c.dot.setAttribute("cy", P[1]);
             if (useLine && mobile) {   // phones: the text sits under the picture, so the line rises from just above the label
