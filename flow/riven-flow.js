@@ -114,6 +114,9 @@
     }
     // Desktop: the frame is drawn at this share of the stage width (data-scale on the container overrides it),
     // kept clear of the fixed site header (--header-height), with its edges faded into the black.
+    // The first share of the scroll (data-hold) stays on the opening frame, so the plain metal pipe can be read before the x-ray.
+    // Callout windows (data-from / data-to) are shares of the frame sequence, so they keep pointing at the same frames.
+    var HOLD = Math.min(Math.max(parseFloat(root.getAttribute("data-hold")) || 0, 0), 0.5);
     var SHRINK = Math.min(Math.max(parseFloat(root.getAttribute("data-scale")) || 0.76, 0.3), 1);
     // ...and the picture is enlarged inside that window by this much (data-punch), cropping the frame's outer edges
     var PUNCH = Math.min(Math.max(parseFloat(root.getAttribute("data-punch")) || 1.15, 1), 1.6);
@@ -224,7 +227,8 @@
     }
     function frame() {
       raf = 0;
-      var p = inBuilder ? 0 : progress();
+      var raw = inBuilder ? 0 : progress();
+      var p = raw <= HOLD ? 0 : (raw - HOLD) / (1 - HOLD);   // progress through the frames, after the opening hold
       want = Math.round(p * (count - 1));
       var i = nearest(want);
       if (i >= 0 && (i !== shown || dirty)) { draw(i); shown = i; dirty = false; }
@@ -233,7 +237,7 @@
         if (on !== callouts[c].on) { callouts[c].on = on; callouts[c].el.classList.toggle("is-active", on); }
       }
       pointers(mobile ? Math.min(Math.round(want * (SETS.d.def - 1) / Math.max(count - 1, 1)), SETS.d.def - 1) : want);
-      root.style.setProperty("--flow-p", p.toFixed(4));
+      root.style.setProperty("--flow-p", raw.toFixed(4));
     }
     function tick() { if (!raf) raf = requestAnimationFrame(frame); }
 
