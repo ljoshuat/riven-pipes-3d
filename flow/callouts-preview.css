@@ -1,0 +1,20 @@
+/* Callouts after Colin's revision (Figma 72:199): large label, medium title, small grey body. */
+.assembly-callouts .assembly-callout-label {
+  width: fit-content;
+  margin: 0 0 calc(var(--space-sm) - var(--space-2xs));
+  font-size: calc(var(--fs-h4) * 1.45);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-inverse);
+}
+.assembly-callouts .assembly-callout-text {
+  max-width: 21.5rem;
+  font-weight: 500;
+  color: var(--color-gray-500);
+}
+@media (max-width: 767px) {
+  .assembly-callouts .assembly-callout-label { font-size: calc(var(--fs-h4) * 1.15); }
+}

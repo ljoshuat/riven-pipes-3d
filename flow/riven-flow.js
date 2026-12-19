@@ -13,7 +13,7 @@
   };
   /* Where the visible band sits in the tall desktop frame (0 = top, 1 = bottom), by frame number,
      so the valve keeps its base and the sensor keeps its head on short, wide screens. */
-  var ANCHOR = [[0, 0.55], [117, 0.55], [150, 0.52], [166, 0.52], [182, 0.7], [229, 0.7], [247, 0.475], [306, 0.475]];
+  var ANCHOR = [[0, 0.55], [117, 0.55], [150, 0.45], [166, 0.45], [182, 0.7], [229, 0.7], [247, 0.475], [306, 0.475]];
   var MIN_VISIBLE = 0.72;   // never show less than this share of the frame's height
 
   function lerpKeys(keys, x) {
@@ -46,6 +46,36 @@
     var callouts = [].slice.call(root.querySelectorAll("[data-from]")).map(function (el) {
       return { el: el, from: parseFloat(el.getAttribute("data-from")), to: parseFloat(el.getAttribute("data-to")) };
     });
+    // Callout pointers: a thin line from each callout to its part and/or a small ring on the part, following the part
+    // frame by frame. Part positions (shares of the rendered frame, exported from Blender) come from data-anchors; without
+    // it the callouts keep their CSS layout and no pointers are drawn. data-pointer picks "line", "dot" or "line dot".
+    var POINTER = (root.getAttribute("data-pointer") || "line dot").split(" ");
+    var useLine = !mobile && POINTER.indexOf("line") > -1, useDot = POINTER.indexOf("dot") > -1;
+    var anchors = null, D = null, hx = 0, hy = 0, sc = 1, NS = "http://www.w3.org/2000/svg";
+    var MCROP = [401 / 1920, 1117 / 1920];   // the phone frames are this horizontal slice of the full frame
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "assembly-pointers"); svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none";
+    stage.insertBefore(svg, holder.nextSibling);
+    callouts.forEach(function (c) {
+      c.key = c.el.getAttribute("data-callout");
+      var g = document.createElementNS(NS, "g"); g.style.cssText = "opacity:0;transition:opacity 0.4s ease";
+      var ln = document.createElementNS(NS, "line"); ln.setAttribute("pathLength", "1");
+      ln.style.cssText = "stroke:#fff;stroke-width:1;stroke-opacity:0.85;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 0.7s cubic-bezier(0.22,1,0.36,1) 0.15s";
+      var ring = document.createElementNS(NS, "circle"); ring.setAttribute("r", "5"); ring.style.cssText = "fill:none;stroke:#fff;stroke-width:1";
+      var dot = document.createElementNS(NS, "circle"); dot.setAttribute("r", "1.75"); dot.style.cssText = "fill:#fff";
+      if (useLine) g.appendChild(ln);
+      if (useDot) { g.appendChild(ring); g.appendChild(dot); }
+      svg.appendChild(g);
+      c.g = g; c.ln = ln; c.ring = ring; c.dot = dot; c.placed = false; c.shown = false;
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { callouts.forEach(function (c) { c.placed = false; }); tick(); });
+    var aurl = root.getAttribute("data-anchors");
+    if (aurl && window.fetch) {
+      fetch(aurl).then(function (r) { return r.json(); }).then(function (j) {
+        anchors = j.callouts || null; callouts.forEach(function (c) { c.placed = false; }); dirty = true; tick();
+      }).catch(function () {});
+    }
     var imgs = new Array(count), state = new Array(count), loaded = 0, started = false;
     var want = 0, shown = -1, cw = 0, ch = 0, dirty = true, raf = 0;
 
@@ -97,6 +127,9 @@
       var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
       var t = mobile ? 0 : Math.round(probe.offsetHeight * dpr);
       if (w !== cw || h !== ch || t !== topPx) { cw = canvas.width = w; ch = canvas.height = h; topPx = t; dirty = true; }
+      var sr = stage.getBoundingClientRect();
+      hx = r.left - sr.left; hy = r.top - sr.top; sc = r.width / w;
+      callouts.forEach(function (c) { c.placed = false; });
     }
     function edge(x0, y0, x1, y1, rx, ry, rw, rh) {   // black at (x0, y0) fading to clear at (x1, y1)
       var g = ctx.createLinearGradient(x0, y0, x1, y1);
@@ -124,6 +157,8 @@
         ctx.restore();
       }
       var y0 = Math.max(y, top), y1 = Math.min(y + dh, ch);
+      var k = (mobile || PUNCH === 1) ? 1 : PUNCH;
+      D = { ix: x - dw * (k - 1) / 2, iy: y - dh * (k - 1) / 2, iw: dw * k, ih: dh * k, x0: x, y0: y0, x1: x + dw, y1: y1 };
       if (y0 > 0) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, y0); }   // nothing under the header
       if (x > 0.5) {
         var fs = dw * 0.13;
@@ -141,6 +176,52 @@
       if (span <= 0) return 0;
       return Math.min(Math.max(-r.top / span, 0), 1);
     }
+    function partAt(c, i) {
+      var a = anchors && anchors[c.key]; if (!a) return null;
+      for (var d = 0; d < 4; d++) {
+        if (a.pts[i - d]) return a.pts[i - d];
+        if (a.pts[i + d]) return a.pts[i + d];
+      }
+      return null;
+    }
+    function toStage(u) {   // share of the rendered frame -> CSS pixels in the stage
+      var ux = mobile ? (u[0] - MCROP[0]) / MCROP[1] : u[0];
+      return [hx + (D.ix + ux * D.iw) * sc, hy + (D.iy + u[1] * D.ih) * sc];
+    }
+    function place(c, a) {   // fix the text near its part (from the callout key frame); only the pointer follows the part
+      var K = a.pts[a.key]; if (!K) return;
+      K = toStage(K);
+      var el = c.el, lab = el.firstElementChild || el, sw = stage.clientWidth, sh = stage.clientHeight, m = 24;
+      var w = Math.max(el.offsetWidth, lab.scrollWidth, lab.offsetWidth), h = el.offsetHeight, head = topPx * sc;
+      var left = Math.min(Math.max(K[0] + a.off[0] * D.iw * sc, m), sw - w - m);
+      var top = Math.min(Math.max(K[1] + a.off[1] * D.iw * sc, head + m), sh - h - m);
+      el.style.left = left + "px"; el.style.top = top + "px"; el.style.right = "auto"; el.style.bottom = "auto";
+      var st = a.start || ["label", 0, 0.5, -14, 0], r = st[0] === "block" ? el : lab;
+      var ox = r === el ? 0 : r.offsetLeft, oy = r === el ? 0 : r.offsetTop;
+      c.start = [left + ox + st[1] * r.offsetWidth + st[3], top + oy + st[2] * r.offsetHeight + st[4]];
+      c.placed = true;
+    }
+    function pointers(i) {
+      if (!D || !anchors) return;
+      for (var n = 0; n < callouts.length; n++) {
+        var c = callouts[n], a = anchors[c.key], show = false;
+        if (a && c.on) {
+          if (!mobile && !c.placed) place(c, a);
+          var q = partAt(c, i);
+          if (q) {
+            var P = toStage(q), g = 8;
+            show = P[0] >= hx + D.x0 * sc + g && P[0] <= hx + D.x1 * sc - g && P[1] >= hy + D.y0 * sc + g && P[1] <= hy + D.y1 * sc - g;
+            c.ring.setAttribute("cx", P[0]); c.ring.setAttribute("cy", P[1]); c.dot.setAttribute("cx", P[0]); c.dot.setAttribute("cy", P[1]);
+            if (useLine && c.start) {
+              var dx = P[0] - c.start[0], dy = P[1] - c.start[1], L = Math.sqrt(dx * dx + dy * dy) || 1, gap = useDot ? 8 : 2;
+              c.ln.setAttribute("x1", c.start[0]); c.ln.setAttribute("y1", c.start[1]);
+              c.ln.setAttribute("x2", P[0] - dx / L * gap); c.ln.setAttribute("y2", P[1] - dy / L * gap);
+            }
+          }
+        }
+        if (show !== c.shown) { c.shown = show; c.g.style.opacity = show ? 1 : 0; c.ln.style.strokeDashoffset = show ? 0 : 1; }
+      }
+    }
     function frame() {
       raf = 0;
       var p = inBuilder ? 0 : progress();
@@ -151,6 +232,7 @@
         var on = p >= callouts[c].from && p <= callouts[c].to;
         if (on !== callouts[c].on) { callouts[c].on = on; callouts[c].el.classList.toggle("is-active", on); }
       }
+      pointers(mobile ? Math.min(Math.round(want * (SETS.d.def - 1) / Math.max(count - 1, 1)), SETS.d.def - 1) : want);
       root.style.setProperty("--flow-p", p.toFixed(4));
     }
     function tick() { if (!raf) raf = requestAnimationFrame(frame); }
