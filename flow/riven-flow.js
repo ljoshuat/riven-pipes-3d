@@ -50,7 +50,7 @@
     // frame by frame. Part positions (shares of the rendered frame, exported from Blender) come from data-anchors; without
     // it the callouts keep their CSS layout and no pointers are drawn. data-pointer picks "line", "dot" or "line dot".
     var POINTER = (root.getAttribute("data-pointer") || "line dot").split(" ");
-    var useLine = !mobile && POINTER.indexOf("line") > -1, useDot = POINTER.indexOf("dot") > -1;
+    var useLine = POINTER.indexOf("line") > -1, useDot = POINTER.indexOf("dot") > -1;
     var anchors = null, D = null, hx = 0, hy = 0, sc = 1, NS = "http://www.w3.org/2000/svg";
     var MCROP = [401 / 1920, 1117 / 1920];   // the phone frames are this horizontal slice of the full frame
     var svg = document.createElementNS(NS, "svg");
@@ -184,9 +184,10 @@
     }
     function partAt(c, i) {
       var a = anchors && anchors[c.key]; if (!a) return null;
+      var P = (mobile && a.mpts) || a.pts;   // a callout can have its own point for the narrower phone frame
       for (var d = 0; d < 4; d++) {
-        if (a.pts[i - d]) return a.pts[i - d];
-        if (a.pts[i + d]) return a.pts[i + d];
+        if (P[i - d]) return P[i - d];
+        if (P[i + d]) return P[i + d];
       }
       return null;
     }
@@ -218,6 +219,11 @@
             var P = toStage(q), g = 8;
             show = P[0] >= hx + D.x0 * sc + g && P[0] <= hx + D.x1 * sc - g && P[1] >= hy + D.y0 * sc + g && P[1] <= hy + D.y1 * sc - g;
             c.ring.setAttribute("cx", P[0]); c.ring.setAttribute("cy", P[1]); c.dot.setAttribute("cx", P[0]); c.dot.setAttribute("cy", P[1]);
+            if (useLine && mobile) {   // phones: the text sits under the picture, so the line rises from just above the label
+              var lab = c.el.firstElementChild || c.el, lr = lab.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+              var lx = lr.left - sr.left, lw = Math.min(lab.scrollWidth || lr.width, lr.width);
+              c.start = [Math.min(Math.max(P[0], lx + 6), lx + lw - 6), lr.top - sr.top - 10];
+            }
             if (useLine && c.start) {
               var dx = P[0] - c.start[0], dy = P[1] - c.start[1], L = Math.sqrt(dx * dx + dy * dy) || 1, gap = useDot ? 8 : 2;
               c.ln.setAttribute("x1", c.start[0]); c.ln.setAttribute("y1", c.start[1]);
