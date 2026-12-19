@@ -117,6 +117,8 @@
     // The first share of the scroll (data-hold) stays on the opening frame, so the plain metal pipe can be read before the x-ray.
     // Callout windows (data-from / data-to) are shares of the frame sequence, so they keep pointing at the same frames.
     var HOLD = Math.min(Math.max(parseFloat(root.getAttribute("data-hold")) || 0, 0), 0.5);
+    // No callout shows until the stage has pinned and settled (a quarter of the way into the hold), so the first one lands too.
+    var PIN_IN = HOLD * 0.25, rawU = -1;
     var SHRINK = Math.min(Math.max(parseFloat(root.getAttribute("data-scale")) || 0.76, 0.3), 1);
     // ...and the picture is enlarged inside that window by this much (data-punch), cropping the frame's outer edges
     var PUNCH = Math.min(Math.max(parseFloat(root.getAttribute("data-punch")) || 1.15, 1), 1.6);
@@ -177,7 +179,8 @@
     function progress() {
       var r = root.getBoundingClientRect(), vh = window.innerHeight || 1, span = r.height - vh;
       if (span <= 0) return 0;
-      return Math.min(Math.max(-r.top / span, 0), 1);
+      rawU = -r.top / span;
+      return Math.min(Math.max(rawU, 0), 1);
     }
     function partAt(c, i) {
       var a = anchors && anchors[c.key]; if (!a) return null;
@@ -233,7 +236,7 @@
       var i = nearest(want);
       if (i >= 0 && (i !== shown || dirty)) { draw(i); shown = i; dirty = false; }
       for (var c = 0; c < callouts.length; c++) {
-        var on = p >= callouts[c].from && p <= callouts[c].to;
+        var on = p >= callouts[c].from && p <= callouts[c].to && rawU >= PIN_IN;
         if (on !== callouts[c].on) { callouts[c].on = on; callouts[c].el.classList.toggle("is-active", on); }
       }
       pointers(mobile ? Math.min(Math.round(want * (SETS.d.def - 1) / Math.max(count - 1, 1)), SETS.d.def - 1) : want);
