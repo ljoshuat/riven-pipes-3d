@@ -82,7 +82,7 @@
    "_cssGlobalClasses": [
     "m21gtm"
    ],
-   "_cssCustom": "/* framing from the Figma slide */\n%root% {\n  position: relative;\n  max-width: none;\n  width: 133.11%;\n  height: 101.92%;\n  left: -0.05%;\n  top: 0;\n}"
+   "_cssCustom": "/* framing from the Figma slide */\n#brxe-bsi2n3 {\n  position: relative;\n  max-width: none;\n  width: 133.11%;\n  height: 101.92%;\n  left: -0.05%;\n  top: 0;\n}"
   }
  },
  {
@@ -279,7 +279,7 @@
    "_cssGlobalClasses": [
     "m21gtm"
    ],
-   "_cssCustom": "/* framing from the Figma slide */\n%root% {\n  position: relative;\n  max-width: none;\n  width: 136.98%;\n  height: 114.71%;\n  left: 0.27%;\n  top: -14.72%;\n}"
+   "_cssCustom": "/* framing from the Figma slide */\n#brxe-bsi3n3 {\n  position: relative;\n  max-width: none;\n  width: 136.98%;\n  height: 114.71%;\n  left: 0.27%;\n  top: -14.72%;\n}"
   }
  },
  {
