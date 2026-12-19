@@ -1,0 +1,43 @@
+/* build-slides: the wrapper. Holds the spacing the first row used to have, and the slider look (set by riven-build-slides.js) */
+.build-slides {
+  position: relative;
+}
+.build-slides > .build-slides-stage > .build-layout {
+  margin-top: 0;
+}
+.build-slides.is-slider .build-slides-stage {
+  position: sticky;
+  display: grid;
+  gap: 0;
+}
+.build-slides.is-slider .build-slides-stage > * {
+  grid-area: 1 / 1;
+  position: relative;
+  align-self: start;
+  --wipe: 0;
+  --out: 0;
+}
+.build-slides.is-slider .build-media {
+  clip-path: inset(calc((1 - var(--wipe)) * 100%) 0 0 0);
+}
+.build-slides.is-slider .build-media img {
+  scale: calc(1.12 - 0.12 * var(--wipe));
+  translate: 0 calc(var(--out) * -6%);
+  will-change: scale, translate;
+}
+.build-slides.is-slider .build-panel {
+  opacity: calc(clamp(0, var(--wipe) * 2 - 1, 1) * (1 - clamp(0, var(--out) * 2, 1)));
+  translate: 0 calc((1 - clamp(0, var(--wipe) * 2 - 1, 1)) * 1.25rem - clamp(0, var(--out) * 2, 1) * 1.25rem);
+}
+@media (max-width: 767px) {
+  /* phones: a little tighter, so a whole slide fits on the screen */
+  .build-slides.is-slider .build-layout {
+    row-gap: var(--space-md);
+  }
+  .build-slides.is-slider .build-desc {
+    margin-bottom: var(--space-sm);
+  }
+  .build-slides.is-slider .build-item {
+    min-height: 3.25rem;
+  }
+}
