@@ -1,0 +1,431 @@
+[
+ {
+  "id": "bsw7k2",
+  "name": "div",
+  "parent": "hz3j5k",
+  "children": [
+   "bss4m9"
+  ],
+  "settings": {
+   "_cssGlobalClasses": [
+    "bsldwr"
+   ],
+   "_attributes": [
+    {
+     "id": "bsat01",
+     "name": "data-riven-slides",
+     "value": "true"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bss4m9",
+  "name": "div",
+  "parent": "bsw7k2",
+  "children": [
+   "du0qdv",
+   "bsr2x5",
+   "bsr3x5"
+  ],
+  "settings": {
+   "_cssGlobalClasses": [
+    "bslstg"
+   ]
+  }
+ },
+ {
+  "id": "bsr2x5",
+  "name": "div",
+  "parent": "bss4m9",
+  "children": [
+   "bsf2q8",
+   "bsp2c6"
+  ],
+  "settings": {
+   "_cssGlobalClasses": [
+    "xw9wk3",
+    "787q5w"
+   ]
+  }
+ },
+ {
+  "id": "bsf2q8",
+  "name": "div",
+  "parent": "bsr2x5",
+  "children": [
+   "bsi2n3"
+  ],
+  "settings": {
+   "tag": "figure",
+   "_cssGlobalClasses": [
+    "2m0phj",
+    "ayo06s",
+    "rrvone"
+   ]
+  }
+ },
+ {
+  "id": "bsi2n3",
+  "name": "image",
+  "parent": "bsf2q8",
+  "children": [],
+  "settings": {
+   "image": {
+    "url": "https://rivenpipes.com/wp-content/uploads/2026/12/085ff4444794188b.png",
+    "external": true,
+    "filename": "085ff4444794188b.png",
+    "id": 250,
+    "size": "full"
+   },
+   "altText": "Prefabricated stainless steel piping skid with valves on a blue steel frame in a factory",
+   "_cssGlobalClasses": [
+    "m21gtm"
+   ],
+   "_cssCustom": "/* framing from the Figma slide */\n%root% {\n  position: relative;\n  max-width: none;\n  width: 133.11%;\n  height: 101.92%;\n  left: -0.05%;\n  top: 0;\n}"
+  }
+ },
+ {
+  "id": "bsp2c6",
+  "name": "div",
+  "parent": "bsr2x5",
+  "children": [
+   "bst2h4",
+   "bsd2v7",
+   "bsl2j9"
+  ],
+  "settings": {
+   "_cssGlobalClasses": [
+    "5awygn",
+    "rrvstg"
+   ]
+  }
+ },
+ {
+  "id": "bst2h4",
+  "name": "heading",
+  "parent": "bsp2c6",
+  "children": [],
+  "settings": {
+   "tag": "h3",
+   "text": "Bringing it together",
+   "_cssGlobalClasses": [
+    "08pv3i"
+   ]
+  }
+ },
+ {
+  "id": "bsd2v7",
+  "name": "text-basic",
+  "parent": "bsp2c6",
+  "children": [],
+  "settings": {
+   "tag": "p",
+   "text": "Integrate prefabricated assemblies into larger modules or skids, working around the contractor's preferred methods and installation strategy.",
+   "_cssGlobalClasses": [
+    "y445nf",
+    "lxngu4"
+   ]
+  }
+ },
+ {
+  "id": "bsl2j9",
+  "name": "div",
+  "parent": "bsp2c6",
+  "children": [
+   "bsa2e1",
+   "bsb2e3"
+  ],
+  "settings": {
+   "tag": "ul",
+   "_cssGlobalClasses": [
+    "e6vl5v"
+   ]
+  }
+ },
+ {
+  "id": "bsa2e1",
+  "name": "div",
+  "parent": "bsl2j9",
+  "children": [
+   "bsc2a5",
+   "bsx2a8"
+  ],
+  "settings": {
+   "tag": "li",
+   "_cssGlobalClasses": [
+    "bu5bnu"
+   ]
+  }
+ },
+ {
+  "id": "bsc2a5",
+  "name": "image",
+  "parent": "bsa2e1",
+  "children": [],
+  "settings": {
+   "image": {
+    "url": "https://rivenpipes.com/wp-content/uploads/2026/12/1776adc0a35f947c.png",
+    "external": true,
+    "filename": "1776adc0a35f947c.png",
+    "id": 236,
+    "size": "full"
+   },
+   "_cssGlobalClasses": [
+    "fpu4h2"
+   ]
+  }
+ },
+ {
+  "id": "bsx2a8",
+  "name": "text-basic",
+  "parent": "bsa2e1",
+  "children": [],
+  "settings": {
+   "tag": "custom",
+   "customTag": "span",
+   "text": "Greater flexibility in assembly"
+  }
+ },
+ {
+  "id": "bsb2e3",
+  "name": "div",
+  "parent": "bsl2j9",
+  "children": [
+   "bsc2b6",
+   "bsx2b4"
+  ],
+  "settings": {
+   "tag": "li",
+   "_cssGlobalClasses": [
+    "bu5bnu"
+   ]
+  }
+ },
+ {
+  "id": "bsc2b6",
+  "name": "image",
+  "parent": "bsb2e3",
+  "children": [],
+  "settings": {
+   "image": {
+    "url": "https://rivenpipes.com/wp-content/uploads/2026/12/7d4aa6058a90d570.png",
+    "external": true,
+    "filename": "7d4aa6058a90d570.png",
+    "id": 237,
+    "size": "full"
+   },
+   "_cssGlobalClasses": [
+    "fpu4h2"
+   ]
+  }
+ },
+ {
+  "id": "bsx2b4",
+  "name": "text-basic",
+  "parent": "bsb2e3",
+  "children": [],
+  "settings": {
+   "tag": "custom",
+   "customTag": "span",
+   "text": "Less integration work in the field"
+  }
+ },
+ {
+  "id": "bsr3x5",
+  "name": "div",
+  "parent": "bss4m9",
+  "children": [
+   "bsf3q8",
+   "bsp3c6"
+  ],
+  "settings": {
+   "_cssGlobalClasses": [
+    "xw9wk3",
+    "787q5w"
+   ]
+  }
+ },
+ {
+  "id": "bsf3q8",
+  "name": "div",
+  "parent": "bsr3x5",
+  "children": [
+   "bsi3n3"
+  ],
+  "settings": {
+   "tag": "figure",
+   "_cssGlobalClasses": [
+    "2m0phj",
+    "ayo06s",
+    "rrvone"
+   ]
+  }
+ },
+ {
+  "id": "bsi3n3",
+  "name": "image",
+  "parent": "bsf3q8",
+  "children": [],
+  "settings": {
+   "image": {
+    "url": "https://rivenpipes.com/wp-content/uploads/2026/12/31bf2778e79b0b28.png",
+    "external": true,
+    "filename": "31bf2778e79b0b28.png",
+    "id": 251,
+    "size": "full"
+   },
+   "altText": "Field technician in a hard hat tightening a pipe coupling in a data center",
+   "_cssGlobalClasses": [
+    "m21gtm"
+   ],
+   "_cssCustom": "/* framing from the Figma slide */\n%root% {\n  position: relative;\n  max-width: none;\n  width: 136.98%;\n  height: 114.71%;\n  left: 0.27%;\n  top: -14.72%;\n}"
+  }
+ },
+ {
+  "id": "bsp3c6",
+  "name": "div",
+  "parent": "bsr3x5",
+  "children": [
+   "bst3h4",
+   "bsd3v7",
+   "bsl3j9"
+  ],
+  "settings": {
+   "_cssGlobalClasses": [
+    "5awygn",
+    "rrvstg"
+   ]
+  }
+ },
+ {
+  "id": "bst3h4",
+  "name": "heading",
+  "parent": "bsp3c6",
+  "children": [],
+  "settings": {
+   "tag": "h3",
+   "text": "Making it work",
+   "_cssGlobalClasses": [
+    "08pv3i"
+   ]
+  }
+ },
+ {
+  "id": "bsd3v7",
+  "name": "text-basic",
+  "parent": "bsp3c6",
+  "children": [],
+  "settings": {
+   "tag": "p",
+   "text": "Focus skilled field labor on installation, final connections and the adjustments that actual site conditions demand.",
+   "_cssGlobalClasses": [
+    "y445nf",
+    "lxngu4"
+   ]
+  }
+ },
+ {
+  "id": "bsl3j9",
+  "name": "div",
+  "parent": "bsp3c6",
+  "children": [
+   "bsa3e1",
+   "bsb3e3"
+  ],
+  "settings": {
+   "tag": "ul",
+   "_cssGlobalClasses": [
+    "e6vl5v"
+   ]
+  }
+ },
+ {
+  "id": "bsa3e1",
+  "name": "div",
+  "parent": "bsl3j9",
+  "children": [
+   "bsc3a5",
+   "bsx3a8"
+  ],
+  "settings": {
+   "tag": "li",
+   "_cssGlobalClasses": [
+    "bu5bnu"
+   ]
+  }
+ },
+ {
+  "id": "bsc3a5",
+  "name": "image",
+  "parent": "bsa3e1",
+  "children": [],
+  "settings": {
+   "image": {
+    "url": "https://rivenpipes.com/wp-content/uploads/2026/12/1776adc0a35f947c.png",
+    "external": true,
+    "filename": "1776adc0a35f947c.png",
+    "id": 236,
+    "size": "full"
+   },
+   "_cssGlobalClasses": [
+    "fpu4h2"
+   ]
+  }
+ },
+ {
+  "id": "bsx3a8",
+  "name": "text-basic",
+  "parent": "bsa3e1",
+  "children": [],
+  "settings": {
+   "tag": "custom",
+   "customTag": "span",
+   "text": "Shorter onsite installation timelines"
+  }
+ },
+ {
+  "id": "bsb3e3",
+  "name": "div",
+  "parent": "bsl3j9",
+  "children": [
+   "bsc3b6",
+   "bsx3b4"
+  ],
+  "settings": {
+   "tag": "li",
+   "_cssGlobalClasses": [
+    "bu5bnu"
+   ]
+  }
+ },
+ {
+  "id": "bsc3b6",
+  "name": "image",
+  "parent": "bsb3e3",
+  "children": [],
+  "settings": {
+   "image": {
+    "url": "https://rivenpipes.com/wp-content/uploads/2026/12/7d4aa6058a90d570.png",
+    "external": true,
+    "filename": "7d4aa6058a90d570.png",
+    "id": 237,
+    "size": "full"
+   },
+   "_cssGlobalClasses": [
+    "fpu4h2"
+   ]
+  }
+ },
+ {
+  "id": "bsx3b4",
+  "name": "text-basic",
+  "parent": "bsb3e3",
+  "children": [],
+  "settings": {
+   "tag": "custom",
+   "customTag": "span",
+   "text": "More efficient use of skilled labor"
+  }
+ }
+]
