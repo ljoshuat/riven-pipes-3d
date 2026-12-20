@@ -18,3 +18,15 @@
 @media (max-width: 767px) {
   .assembly-callouts .assembly-callout-label { font-size: calc(var(--fs-h4) * 1.15); }
 }
+/* Phones turned sideways and other short, wide screens: the script adds .is-side and puts the text in a column beside the picture */
+.assembly-scroll.is-side .assembly-callouts .assembly-callout-label {
+  font-size: calc(var(--fs-h4) * 0.95);
+  white-space: normal;
+  margin-bottom: var(--space-2xs);
+}
+.assembly-scroll.is-side .assembly-callouts .assembly-callout-title {
+  font-size: calc(var(--fs-h4) * 0.8);
+}
+.assembly-scroll.is-side .assembly-callouts .assembly-callout-text {
+  max-width: none;
+}

@@ -33,7 +33,8 @@
     root.__rivenFlow = true;
     var stage = root.querySelector(".assembly-stage") || root;
     var inBuilder = /[?&]bricks=run\b/.test(location.search) || document.documentElement.classList.contains("bricks-is-builder");
-    var mobile = window.matchMedia("(max-width: 767px)").matches;
+    var mq = window.matchMedia("(max-width: 767px)");
+    var mobile = mq.matches, side = false, gen = 0;
     var set = mobile ? SETS.m : SETS.d;
     var count = parseInt(root.getAttribute(set.attr), 10) || set.def;
     var base = (root.getAttribute("data-base") || HERE) + set.dir;
@@ -62,12 +63,14 @@
       var g = document.createElementNS(NS, "g"); g.style.cssText = "opacity:0;transition:opacity 0.4s ease";
       var ln = document.createElementNS(NS, "line"); ln.setAttribute("pathLength", "1");
       ln.style.cssText = "stroke:#fff;stroke-width:1;stroke-opacity:0.85;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 0.7s cubic-bezier(0.22,1,0.36,1) 0.15s";
+      var ln0 = document.createElementNS(NS, "line"); ln0.setAttribute("pathLength", "1");   // side layout: level run from the label to the edge of the text column
+      ln0.style.cssText = "display:none;stroke:#fff;stroke-width:1;stroke-opacity:0.85;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 0.35s cubic-bezier(0.22,1,0.36,1)";
       var ring = document.createElementNS(NS, "circle"); ring.setAttribute("r", "5"); ring.style.cssText = "fill:none;stroke:#fff;stroke-width:1";
       var dot = document.createElementNS(NS, "circle"); dot.setAttribute("r", "1.75"); dot.style.cssText = "fill:#fff";
-      if (useLine) g.appendChild(ln);
+      if (useLine) { g.appendChild(ln0); g.appendChild(ln); }
       if (useDot) { g.appendChild(ring); g.appendChild(dot); }
       svg.appendChild(g);
-      c.g = g; c.ln = ln; c.ring = ring; c.dot = dot; c.placed = false; c.shown = false;
+      c.g = g; c.ln = ln; c.ln0 = ln0; c.ring = ring; c.dot = dot; c.placed = false; c.shown = false;
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { callouts.forEach(function (c) { c.placed = false; }); tick(); });
     var aurl = root.getAttribute("data-anchors");
@@ -83,9 +86,9 @@
     function fetchFrame(i, done) {
       if (state[i]) { if (done) done(); return; }
       state[i] = 1;
-      var im = new Image(); im.decoding = "async";
-      im.onload = function () { state[i] = 2; imgs[i] = im; loaded++; if (shown !== want) { dirty = true; tick(); } if (done) done(); };
-      im.onerror = function () { state[i] = 3; if (done) done(); };
+      var im = new Image(), g0 = gen; im.decoding = "async";
+      im.onload = function () { if (g0 !== gen) { if (done) done(); return; } state[i] = 2; imgs[i] = im; loaded++; if (shown !== want) { dirty = true; tick(); } if (done) done(); };
+      im.onerror = function () { if (g0 === gen) state[i] = 3; if (done) done(); };
       im.src = url(i);
     }
     function loadAll() {
@@ -122,6 +125,7 @@
     var SHRINK = Math.min(Math.max(parseFloat(root.getAttribute("data-scale")) || 0.76, 0.3), 1);
     // ...and the picture is enlarged inside that window by this much (data-punch), cropping the frame's outer edges
     var PUNCH = Math.min(Math.max(parseFloat(root.getAttribute("data-punch")) || 1.15, 1), 1.6);
+    var SIDE_H = 600, SIDE_COL = 0.38;   // side layout below this stage height; share of the width the text column takes
     var probe = document.createElement("div");
     probe.setAttribute("aria-hidden", "true");
     probe.style.cssText = "position:absolute;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:var(--header-height,0px)";
@@ -131,6 +135,9 @@
       var r = holder.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
       var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
       var t = mobile ? 0 : Math.round(probe.offsetHeight * dpr);
+      // Short, wide screens (a phone turned sideways): the text takes a column on the left and the picture the rest.
+      var sd = !mobile && r.height < SIDE_H && r.width > r.height * 1.45;
+      if (sd !== side) { side = sd; root.classList.toggle("is-side", side); dirty = true; }
       if (w !== cw || h !== ch || t !== topPx) { cw = canvas.width = w; ch = canvas.height = h; topPx = t; dirty = true; }
       var sr = stage.getBoundingClientRect();
       hx = r.left - sr.left; hy = r.top - sr.top; sc = r.width / w;
@@ -144,7 +151,8 @@
     function draw(i) {
       var im = imgs[i]; if (!im) return;
       var fw = set.w, fh = set.h, top = Math.min(topPx, ch * 0.2), avail = ch - top;
-      var scale = cw / fw * (mobile ? 1 : SHRINK), dw = fw * scale, dh = fh * scale, x, y;
+      var lx = side ? Math.round(cw * SIDE_COL) : 0, room = side ? cw - lx - Math.round(cw * 0.02) : cw;
+      var scale = room / fw * (mobile || side ? 1 : SHRINK), dw = fw * scale, dh = fh * scale, x, y;
       if (dh > avail) {   // taller than the room: crop top and bottom around the part of the frame that matters
         var vis = avail / dh;
         if (vis < MIN_VISIBLE) { scale = avail / (MIN_VISIBLE * fh); dw = fw * scale; dh = fh * scale; vis = MIN_VISIBLE; }
@@ -153,7 +161,7 @@
       } else {
         y = top + (avail - dh) / 2;
       }
-      x = (cw - dw) / 2;
+      x = lx + (room - dw) / 2;
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
       if (mobile || PUNCH === 1) { ctx.drawImage(im, x, y, dw, dh); }
       else {
@@ -199,14 +207,34 @@
     function place(c, a) {   // fix the text near its part (from the callout key frame); only the pointer follows the part
       var K = a.pts[a.key]; if (!K) return;
       K = toStage(K);
-      var el = c.el, lab = el.firstElementChild || el, sw = stage.clientWidth, sh = stage.clientHeight, m = 24;
-      var w = Math.max(el.offsetWidth, lab.scrollWidth, lab.offsetWidth), h = el.offsetHeight, head = topPx * sc;
-      var left = Math.min(Math.max(K[0] + a.off[0] * D.iw * sc, m), sw - w - m);
-      var top = Math.min(Math.max(K[1] + a.off[1] * D.iw * sc, head + m), sh - h - m);
+      var el = c.el, lab = el.firstElementChild || el, sw = stage.clientWidth, sh = stage.clientHeight, m = 24, head = topPx * sc;
+      var left, top, st = a.start || ["label", 0, 0.5, -14, 0];
+      if (side) {   // a column to the left of the picture, centred on it; the line runs from the end of the label
+        el.style.left = ""; el.style.width = "";
+        var gut = el.offsetLeft || m, colW = Math.max(hx + D.x0 * sc - 20 - gut, 160);
+        el.style.width = colW + "px";
+        var hs = el.offsetHeight, mid = hy + (D.y0 + D.y1) / 2 * sc;
+        left = gut;
+        top = Math.min(Math.max(mid - hs / 2, head + m / 2), sh - hs - m / 2);
+        st = null;
+        var ly = top + lab.offsetTop + lab.offsetHeight / 2;
+        c.lstart = [left + lab.offsetLeft + lab.offsetWidth + 10, ly];   // the line leaves the end of the label...
+        c.start = [left + colW + 14, ly];   // ...runs level past the text, then angles to the part
+      } else {
+        c.lstart = null;
+        el.style.width = "";
+        var w = Math.max(el.offsetWidth, lab.scrollWidth, lab.offsetWidth), h = el.offsetHeight;
+        left = Math.min(Math.max(K[0] + a.off[0] * D.iw * sc, m), sw - w - m);
+        top = Math.min(Math.max(K[1] + a.off[1] * D.iw * sc, head + m), sh - h - m);
+      }
       el.style.left = left + "px"; el.style.top = top + "px"; el.style.right = "auto"; el.style.bottom = "auto";
-      var st = a.start || ["label", 0, 0.5, -14, 0], r = st[0] === "block" ? el : lab;
-      var ox = r === el ? 0 : r.offsetLeft, oy = r === el ? 0 : r.offsetTop;
-      c.start = [left + ox + st[1] * r.offsetWidth + st[3], top + oy + st[2] * r.offsetHeight + st[4]];
+      if (st) {
+        var r = st[0] === "block" ? el : lab;
+        var ox = r === el ? 0 : r.offsetLeft, oy = r === el ? 0 : r.offsetTop;
+        c.start = [left + ox + st[1] * r.offsetWidth + st[3], top + oy + st[2] * r.offsetHeight + st[4]];
+      }
+      c.ln0.style.display = c.lstart ? "" : "none";
+      if (c.lstart) { c.ln0.setAttribute("x1", c.lstart[0]); c.ln0.setAttribute("y1", c.lstart[1]); c.ln0.setAttribute("x2", c.start[0]); c.ln0.setAttribute("y2", c.start[1]); }
       c.placed = true;
     }
     function pointers(i) {
@@ -232,7 +260,7 @@
             }
           }
         }
-        if (show !== c.shown) { c.shown = show; c.g.style.opacity = show ? 1 : 0; c.ln.style.strokeDashoffset = show ? 0 : 1; }
+        if (show !== c.shown) { c.shown = show; c.g.style.opacity = show ? 1 : 0; c.ln.style.strokeDashoffset = show ? 0 : 1; c.ln0.style.strokeDashoffset = show ? 0 : 1; }
       }
     }
     function frame() {
@@ -250,6 +278,22 @@
       root.style.setProperty("--flow-p", raw.toFixed(4));
     }
     function tick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+    function switchSet() {   // the phone breakpoint changed (a phone turned): swap to the other frame set and layout
+      if (mq.matches === mobile) return;
+      mobile = mq.matches; set = mobile ? SETS.m : SETS.d;
+      count = parseInt(root.getAttribute(set.attr), 10) || set.def;
+      base = (root.getAttribute("data-base") || HERE) + set.dir;
+      gen++; imgs = new Array(count); state = new Array(count); loaded = 0; shown = -1; want = 0; dirty = true;
+      var was = started; started = false;
+      if (mobile && side) { side = false; root.classList.remove("is-side"); }
+      callouts.forEach(function (c) { c.placed = false; c.start = null; c.lstart = null; c.ln0.style.display = "none"; c.el.style.left = c.el.style.top = c.el.style.right = c.el.style.bottom = c.el.style.width = ""; });
+      root.rivenFlow.count = count; root.rivenFlow.set = mobile ? "m" : "d";
+      resize(); fetchFrame(0, function () { dirty = true; tick(); });
+      if (was) loadAll();
+      tick();
+    }
+    if (mq.addEventListener) mq.addEventListener("change", switchSet); else if (mq.addListener) mq.addListener(switchSet);
 
     root.classList.add("is-ready");
     resize();
